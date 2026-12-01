@@ -1,6 +1,7 @@
 import { ThemesService } from '../../services/themes/themes.service.js';
 import { notify } from 'a11y-elements/overlays/snackbar';
-import { Component, html } from '../../../core/index.js';
+// @ts-ignore : function used in HTML template
+import { Component, html, nutinIf } from '../../../core/index.js';
 import { ButtonComponent } from '../common/button/button.component.js';
 
 // The palette's colours in labelled groups; swatch classes are generated in the .scss
@@ -10,6 +11,10 @@ const COLOR_GROUPS: { label: string; keys: (keyof IThemeVariables)[] }[] = [
   { label: 'Status', keys: ['success', 'error', 'warning', 'info'] },
   { label: 'Utility', keys: ['bgDisabled', 'textDisabled', 'border', 'borderStrong', 'overlay'] },
 ];
+
+// True for a non-blank string: nutinIf needs a strict boolean, and a blank value shows nothing
+// @ts-ignore : function used in HTML template
+const hasText = (value: string | undefined): boolean => (value ?? '').trim() !== '';
 
 // textMuted -> text-muted: the CSS variable and swatch class name
 const toKebab = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
