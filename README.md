@@ -1,4 +1,4 @@
-# narrative-palettes - Built with [nutin](https://nutin.dev)
+# narrative-palettes - Built with [Nutin](https://nutin.dev)
 
 [Demo website](https://narrative-palettes.nutin.dev)
 

@@ -1,3 +1,4 @@
+import * as SafeDom from './safe-dom.helper.js';
 import type { BaseComponent } from '../base-component.js';
 import * as DomHelper from './dom.helper.js';
 
@@ -49,7 +50,7 @@ export function addChildren(
   // Every kept child moves before any new one renders, so move targets are
   // prepared once rather than after each DOM change.
   const kept = placements.filter(({ kept }) => kept);
-  kept.forEach(({ kept, placeholder }) => DomHelper.prepareMoveTarget(placeholder.parentNode, kept!.instance.getElement()));
+  kept.forEach(({ kept, placeholder }) => DomHelper.prepareMoveTarget(SafeDom.parentNodeOf(placeholder), kept!.instance.getElement()));
   kept.forEach(placement => keep(placement, registry));
   placements.filter(({ kept }) => !kept).forEach(placement => create(placement, registry));
 }
@@ -75,7 +76,7 @@ function matchPlaceholders(
   const seen = new Set<string>();
 
   configs.forEach(config => {
-    element.querySelectorAll(`[data-component="${config.selector}"]`).forEach((placeholder, occurrence) => {
+    SafeDom.querySelectorAllOf(element, `[data-component="${config.selector}"]`).forEach((placeholder, occurrence) => {
       if (!(placeholder instanceof HTMLElement)) return;
       const id = getId(config, occurrence, seen);
       const previous = id === undefined ? undefined : registry.keepable.get(id);
@@ -146,4 +147,18 @@ function shallowEqual(a: unknown, b: unknown): boolean {
   const aKeys = Object.keys(aRecord);
   return aKeys.length === Object.keys(bRecord).length
     && aKeys.every(key => Object.prototype.hasOwnProperty.call(bRecord, key) && Object.is(aRecord[key], bRecord[key]));
+}
+
+// parent's child components that are instances of `type` (its subclasses included), in DOM order:
+// several for a placeholder repeated in nutinFor items, and catalog items of that class too.
+// Children of nested components are skipped. Read from the DOM on each call,
+// so don't keep the result across renders.
+export function getChildComponents<C extends BaseComponent>(parent: BaseComponent, type: abstract new (...args: any[]) => C): C[] {
+  const root = parent.getElement();
+  const children: C[] = [];
+  SafeDom.querySelectorAllOf(root, '*').forEach(el => {
+    const component = DomHelper.getComponentOf(el);
+    if (component instanceof type && !DomHelper.isInsideNestedComponent(el, root)) children.push(component);
+  });
+  return children;
 }

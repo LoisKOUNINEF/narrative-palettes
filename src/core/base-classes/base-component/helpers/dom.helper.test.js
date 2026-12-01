@@ -211,11 +211,22 @@ describe('DomHelper', () => {
   it('isInsideNestedComponent is true only below another component root inside the given root', () => {
     container.innerHTML = '<p class="own"></p><div class="child"><p class="nested"></p></div>';
     const child = container.querySelector('.child');
-    DomHelper.markComponentRoot(child);
+    DomHelper.markComponentRoot(child, {});
 
     expect(DomHelper.isInsideNestedComponent(container.querySelector('.own'), container)).toBe(false);
     expect(DomHelper.isInsideNestedComponent(child, container)).toBe(false);
     expect(DomHelper.isInsideNestedComponent(container.querySelector('.nested'), container)).toBe(true);
+  });
+
+  it('getComponentOf returns the instance a root was marked with, and undefined for any other element', () => {
+    container.innerHTML = '<div class="child"><p class="nested"></p></div>';
+    const child = container.querySelector('.child');
+    const instance = {};
+    DomHelper.markComponentRoot(child, instance);
+
+    expect(DomHelper.getComponentOf(child)).toBe(instance);
+    expect(DomHelper.getComponentOf(container.querySelector('.nested'))).toBeUndefined();
+    expect(DomHelper.getComponentOf(container)).toBeUndefined();
   });
 
   it('replacePlaceholder swaps the placeholder for the element', () => {
@@ -248,5 +259,15 @@ describe('DomHelper', () => {
     } finally {
       delete Element.prototype.moveBefore;
     }
+  });
+
+  it('isInsideNestedComponent terminates when a form control named parentElement shadows the form\'s parent', () => {
+    // A browser makes form.parentElement the <input name="parentElement">, whose parent is the
+    // form again: a walk through the shadowed property never ends. jsdom needs it by hand.
+    container.innerHTML = '<form><input name="parentElement"><button>go</button></form>';
+    const form = container.querySelector('form');
+    Object.defineProperty(form, 'parentElement', { configurable: true, value: form.querySelector('input') });
+
+    expect(DomHelper.isInsideNestedComponent(form.querySelector('button'), container)).toBe(false);
   });
 });
