@@ -1,5 +1,8 @@
 import { sharedDefine, slimNutinConfig, slimSeoConfig, isPlainData, NATIVE_CLASS_FEATURES, classFeatureSupport, clientDefine, TRUSTED_TYPES_POLICY } from './bundle-options.js';
 
+// Another widget's policy on the page. From this project's own name, so it never is that name.
+const OTHER_POLICY = `${TRUSTED_TYPES_POLICY}-other`;
+
 describe('bundle-options', () => {
   it('classFeatureSupport marks every native class feature as supported by default', () => {
     const all = Object.fromEntries(NATIVE_CLASS_FEATURES.map((feature) => [feature, true]));
@@ -49,6 +52,27 @@ describe('bundle-options', () => {
     expect('globalThis.__NUTIN_TRUSTED_TYPES__' in sharedDefine({ isProd: true, trustedTypes: true })).toBe(false);
   });
 
+  it('trustedTypesPolicies lists no policy when off, the app\'s own with true, then the array\'s names', () => {
+    expect(trustedTypesPolicies(undefined)).toEqual([]);
+    expect(trustedTypesPolicies(false)).toEqual([]);
+    expect(trustedTypesPolicies(true)).toEqual([TRUSTED_TYPES_POLICY]);
+    expect(trustedTypesPolicies([])).toEqual([TRUSTED_TYPES_POLICY]);
+    expect(trustedTypesPolicies([OTHER_POLICY, 'x#=_/@.%9'])).toEqual([TRUSTED_TYPES_POLICY, OTHER_POLICY, 'x#=_/@.%9']);
+  });
+
+  it('trustedTypesPolicies throws a UserError for anything but true, false or policy names', () => {
+    for (const invalid of ['yes', 1, null, {}, [1], [''], ["'none'"], ["'allow-duplicates'"], ['*'], ['two words'], [TRUSTED_TYPES_POLICY], [OTHER_POLICY, OTHER_POLICY]]) {
+      let error;
+      try {
+        trustedTypesPolicies(invalid);
+      } catch (e) {
+        error = e;
+      }
+      expect(error?.name).toBe('UserError');
+      expect(error.message).toContain('"trustedTypes"');
+    }
+  });
+
   it('sharedDefine passes the data files map as a JSON string', () => {
     const dataFiles = { '/locales/en.json': '/locales/en.0123abcd.json' };
     expect(sharedDefine({ isProd: true, i18n: true, dataFiles })['globalThis.__NUTIN_DATA_FILES__'])
@@ -65,6 +89,7 @@ describe('bundle-options', () => {
       testinNutin: { includeApp: false },
       dockerPorts: [9090],
       trustedTypes: true,
+      a11y: { trustLevel: 'strict' },
     });
 
     expect(slim).toEqual({

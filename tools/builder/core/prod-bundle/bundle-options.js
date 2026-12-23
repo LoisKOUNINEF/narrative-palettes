@@ -3,9 +3,9 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 
 // nutin.config.js keys only the tooling reads — never worth shipping to the browser.
-// markdownSources reaches the markdown feature's runtime through a define instead (see
-// sharedDefine), so it's only bundled where that code is.
-const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'extension', 'trustedTypes'];
+// markdownSources and "a11y.trustLevel" reach the code that reads them through defines instead
+// (see sharedDefine), so they're only bundled where that code is.
+const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'a11y', 'extension', 'trustedTypes'];
 
 // The Trusted Types policy core parses HTML through, with nutin.config.js "trustedTypes".
 // A host page's (or nginx's) CSP lists it: `trusted-types nutin`.
@@ -56,7 +56,8 @@ export function classFeatureSupport(lowered = []) {
  * `globalThis.__NUTIN_DATA_FILES__`: the runtime JSON files' content-hashed URLs (data-files.js),
  * `{}` in dev builds, read by core's dataFileUrl().
  */
-export function sharedDefine({ isProd, i18n, generateSEO, markdownSources, dataFiles = {} }) {
+export function sharedDefine(config) {
+  const { isProd, i18n, generateSEO, markdownSources, dataFiles = {} } = config;
   return {
     'process.env.NODE_ENV': isProd ? '"production"' : '"development"',
     'globalThis.__NUTIN_I18N__': JSON.stringify(Boolean(i18n)),

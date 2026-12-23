@@ -17,12 +17,18 @@ async function build() {
     supported: { ...classFeatureSupport(builderConfig.lowerClassFeatures), ...builderConfig.esbuild.supported },
     platform: 'browser',
     format: 'esm',
+    // The sources' comments only: a banner is kept.
     legalComments: 'none',
     loader: {
       '.json': 'json',
     },
-    define: clientDefine({ ...builderConfig, dataFiles: readDataFilesMap() }),
-    plugins: [slimConfigPlugin({ generateSEO: builderConfig.generateSEO })],
+    define: clientDefine({
+      ...builderConfig,
+      dataFiles: readDataFilesMap(),
+    }),
+    plugins: [
+      slimConfigPlugin({ generateSEO: builderConfig.generateSEO }),
+    ],
     // Code splitting: each dynamic import() becomes a chunk in chunks/, only fetched
     // the first time it runs. The entry still comes out as bundle.js (see add-tags.js).
     splitting: true,
